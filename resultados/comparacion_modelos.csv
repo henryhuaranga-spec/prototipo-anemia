@@ -1,0 +1,4 @@
+Modelo,AUC validación cruzada (media ± DE),AUC prueba,Sensibilidad,Especificidad,F1
+Random Forest,0.642 ± 0.013,0.661,0.615,0.611,0.541
+Gradient Boosting,0.618 ± 0.013,0.651,0.595,0.611,0.528
+Regresión logística,0.633 ± 0.020,0.645,0.614,0.578,0.528
