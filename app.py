@@ -37,9 +37,40 @@ EJEMPLOS = {
 }
 
 
+def reentrenar_rapido():
+    """Vuelve a ajustar solo el Random Forest (mismos parámetros y división que entrenar.py).
+
+    Se usa cuando el modelo guardado no se puede abrir porque el servidor tiene otra
+    versión de scikit-learn. Las tablas de «Sobre el modelo» no cambian.
+    """
+    import pandas as pd
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import train_test_split
+    from modelo import VARIABLES
+    df = pd.read_csv(DATOS_ENDES)
+    X, y = df[VARIABLES], df["anemia"]
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+    rf = RandomForestClassifier(n_estimators=300, min_samples_leaf=20, class_weight="balanced",
+                                random_state=42, n_jobs=1).fit(X_tr, y_tr)
+    paquete = {"modelo": rf, "nombre": "Random Forest",
+               "referencia": {v: float(X_tr[v].median()) for v in VARIABLES},
+               "auc": float(roc_auc_score(y_te, rf.predict_proba(X_te)[:, 1])), "sintetico": False}
+    RESULTADOS.mkdir(exist_ok=True)
+    joblib.dump(paquete, RESULTADOS / "modelo.joblib")
+    return paquete
+
+
 @st.cache_resource
 def cargar():
-    return joblib.load(RESULTADOS / "modelo.joblib")
+    try:
+        return joblib.load(RESULTADOS / "modelo.joblib")
+    except Exception:
+        # Modelo guardado con otra versión de scikit-learn: se reajusta una sola vez
+        if not DATOS_ENDES.exists():
+            raise
+        with st.spinner("Actualizando el modelo para este servidor (solo una vez, menos de 1 minuto)…"):
+            return reentrenar_rapido()
 
 
 DATOS_ENDES = Path("datos") / "endes_2024_preparado.csv"
